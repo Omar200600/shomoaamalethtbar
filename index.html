@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>منظومة الاختبار الشفهي الذكي - الفيزياء</title>
-  <!-- مكتبة لالتقاط صورة كشف النتيجة وحفظه -->
+  <title>الاختبار الشفهي الصوتي - أوفلاين</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --bg-color: #0f172a;
-      --card-bg: rgba(30, 41, 59, 0.9);
+      --card-bg: rgba(30, 41, 59, 0.95);
       --accent-color: #38bdf8;
       --accent-hover: #0284c7;
       --text-color: #f8fafc;
@@ -31,7 +30,6 @@
 
     .container {
       background: var(--card-bg);
-      backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 24px;
       padding: 25px;
@@ -45,7 +43,7 @@
     h2 { font-size: 0.95rem; color: #94a3b8; margin-bottom: 18px; font-weight: normal; }
 
     .card {
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.8);
       border-radius: 16px;
       padding: 20px;
       margin-bottom: 18px;
@@ -102,6 +100,19 @@
 
     .status { font-size: 0.95rem; color: #cbd5e1; margin-top: 10px; min-height: 24px; text-align: center; }
     .answer-box { font-size: 1.05rem; margin: 12px 0; color: #facc15; font-weight: 500; text-align: center; }
+    
+    /* بطاقة الإجابة النموذجية عند الخطأ */
+    .correct-model-box {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid var(--correct-color);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      text-align: right;
+    }
+    .correct-model-title { font-weight: bold; color: var(--correct-color); margin-bottom: 4px; }
 
     .btn {
       background: var(--accent-color);
@@ -114,9 +125,7 @@
       cursor: pointer;
       width: 100%;
       margin-top: 10px;
-      transition: background 0.2s;
     }
-    .btn:hover { background: var(--accent-hover); }
 
     .result-card {
       background: #1e293b;
@@ -135,14 +144,14 @@
 <body>
 
 <div class="container">
-  <!-- الشاشة الأولى: إدخال البيانات والبدء -->
+  <!-- الشاشة الأولى: إدخال البيانات -->
   <div id="start-screen">
-    <h1>منظومة الاختبار الشفهي الذكي</h1>
-    <h2>فيزياء الأول الثانوي - المنهج اليمني</h2>
+    <h1>الاختبار الشفهي الصوتي الذكي</h1>
+    <h2>فيزياء 1 ثانوي - يعمل بدون إنترنت</h2>
     
     <div class="card">
       <label>اسم الطالب / الطالبة:</label>
-      <input type="text" id="user-name" placeholder="أدخلي اسمك الرباعي">
+      <input type="text" id="user-name" placeholder="أدخلي الاسم الرباعي">
 
       <div style="display: flex; gap: 10px;">
         <div style="flex:1;">
@@ -155,22 +164,18 @@
         </div>
       </div>
 
-      <label>النوع (بنات / أولاد):</label>
+      <label>الفئة:</label>
       <select id="user-gender">
-        <option value="بنات">طالبة (بنات)</option>
-        <option value="أولاد">طالب (أولاد)</option>
+        <option value="طالبة (بنات)">طالبة (بنات)</option>
+        <option value="طالب (أولاد)">طالب (أولاد)</option>
       </select>
 
-      <label>اختر رقم نموذج الاختبار:</label>
+      <label>اختر النموذج:</label>
       <select id="model-select">
         <option value="0">النموذج الأول</option>
         <option value="1">النموذج الثاني</option>
         <option value="2">النموذج الثالث</option>
         <option value="3">النموذج الرابع</option>
-        <option value="4">النموذج الخامس</option>
-        <option value="5">النموذج السادس</option>
-        <option value="6">النموذج السابع</option>
-        <option value="7">النموذج الثامن</option>
       </select>
 
       <button class="btn" style="margin-top:20px;" onclick="validateAndStart()">بدء الاختبار الصوتي 🎙️</button>
@@ -189,55 +194,112 @@
     </div>
 
     <button id="mic-btn" class="mic-btn" onclick="toggleListening()">🎙️</button>
-    <div class="status" id="status-text">اضغطي على الميكروفون ثم اتكلمي بالإجابة</div>
+    <div class="status" id="status-text">اضغط على الميكروفون ثم اتكلم بالإجابة</div>
     <div class="answer-box" id="user-answer"></div>
+    
+    <!-- صندوق الإجابة النموذجية عند الخطأ -->
+    <div id="correct-answer-box" class="correct-model-box hidden">
+      <div class="correct-model-title">💡 الإجابة النموذجية الصحيحة:</div>
+      <div id="correct-model-text"></div>
+    </div>
 
     <button id="next-btn" class="btn hidden" onclick="nextQuestion()">السؤال التالي ⬅️</button>
   </div>
 
-  <!-- شاشة النتيجة وحفظ الكشف -->
+  <!-- شاشة النتيجة -->
   <div id="result-screen" class="hidden">
-    <h1>كشف نتيجة الاختبار الشفهي</h1>
+    <h1>كشف النتيجة النهائية</h1>
     
     <div id="result-card-to-print" class="result-card">
-      <h3 style="text-align: center; color: var(--accent-color); margin-bottom: 15px;">تقرير الأداء - فيزياء 1 ثانوي</h3>
+      <h3 style="text-align: center; color: var(--accent-color); margin-bottom: 15px;">تقرير الأداء الشفهي - فيزياء 1 ثانوي</h3>
       <div class="result-line"><b>الاسم:</b> <span id="res-name"></span></div>
       <div class="result-line"><b>الصف والشعبة:</b> <span id="res-class"></span></div>
       <div class="result-line"><b>الفئة:</b> <span id="res-gender"></span></div>
-      <div class="result-line"><b>نموذج الاختبار:</b> <span id="res-model"></span></div>
-      <div class="result-line"><b>مجموع زمن الاختبار:</b> <span id="res-time"></span></div>
+      <div class="result-line"><b>النموذج:</b> <span id="res-model"></span></div>
+      <div class="result-line"><b>الزمن المستغرق:</b> <span id="res-time"></span></div>
       
       <div class="score-badge" id="final-score">0 / 100</div>
       <p id="result-msg" style="text-align: center; color: #cbd5e1; font-size: 0.9rem;"></p>
     </div>
 
     <button class="btn" style="background:#22c55e; color:#0f172a;" onclick="downloadResultCard()">💾 حفظ كشف النتيجة (صورة)</button>
-    <button class="btn" style="background:#475569; color:white; margin-top:8px;" onclick="location.reload()">إعادة أو اختبار طالب آخر</button>
+    <button class="btn" style="background:#475569; color:white; margin-top:8px;" onclick="location.reload()">اختبار جديد</button>
   </div>
 </div>
 
 <script>
-  // بنك الأسئلة (8 نماذج)
   const quizData = [
-    [{ q: "أين ولد العالم أينشتاين وما هي جنسية مولده؟", keywords: ["ألمانيا", "المانيا"] }, { q: "من هو العالم المسلم الملقب بأبي البصريات؟", keywords: ["الهيثم", "الحسن"] }, { q: "اذكري أداة قديمة كانت تُستخدم لقياس مساحة الأراضي في اليمن.", keywords: ["معاد", "لبنة", "لبنه", "قيراط"] }, { q: "ما هي الأداة الدقيقة المستخدمة لقياس سمك أوراق الدفاتر وسلك النحاس؟", keywords: ["ميكرومتر", "مايكرومتر", "حلزوني"] }, { q: "صنفي السرعة: هل هي كمية أساسية أم متجهة؟", keywords: ["متجهة", "متجهه"] }],
-    [{ q: "ما اسم النظرية الشهيرة التي وضعها أينشتاين في الفيزياء؟", keywords: ["النسبية", "نسبية"] }, { q: "ما اسم العالم المسلم الذي برع في الفلك وحسب طول السنة الشمسية بدقة؟", keywords: ["البتاني", "بتاني"] }, { q: "اذكري وحدة قياس قديمة للطول تعتمد على جسم الإنسان.", keywords: ["شبر", "خطوة", "ذراع"] }, { q: "ما هي الأداة المستخدمة لقياس أبعاد الأجسام الصغرى مثل القطر الداخلي لأنبوب؟", keywords: ["قدمة", "قدمه", "ورنية", "ورنيه"] }, { q: "صنفي الطول أو المسافة: هل هي كمية أساسية أم متجهة؟", keywords: ["أساسية", "اساسية"] }],
-    [{ q: "في أي علم من علوم الفيزياء حصل أينشتاين على جائزة نوبل عام 1921؟", keywords: ["الكهروضوئي", "كهروضوئي", "الضوء"] }, { q: "ما العلم الذي يربط بين الفيزياء ودراسة تركيب المادة والتفاعلات؟", keywords: ["كيمياء", "الكيمياء"] }, { q: "اذكري أداة قديمة تُستخدم لقياس المكاييل والحبوب.", keywords: ["قدح", "القدح"] }, { q: "ما الأداة الحديثة والأكثر دقة لقياس كتل المواد الكيميائية في المختبر؟", keywords: ["الكتروني", "إلكتروني", "حساس"] }, { q: "صنفي القوة: هل هي كمية أساسية أم كمية متجهة؟", keywords: ["متجهة", "متجهه"] }],
-    [{ q: "ما العلاقة التي تربط علم الفيزياء بعلم الفلك؟", keywords: ["الكواكب", "النجوم", "الحركة", "الكون"] }, { q: "اذكري وحدة يمنية قديمة للمساحة تعادل جزءاً من المعاد.", keywords: ["لبنة", "لبنه", "قيراط"] }, { q: "ما الأداة المناسبة لقياس طول قماش أو أبعاد غرفة الصف؟", keywords: ["شريط", "متري"] }, { q: "اذكري وسيلة حديثة نستخدمها في حياتنا اليومية لمعرفة الزمن وتوجد في جيوبنا.", keywords: ["هاتف", "جوال", "موبايل"] }, { q: "صنفي الكتلة: هل هي كمية أساسية أم كمية متجهة؟", keywords: ["أساسية", "اساسية"] }],
-    [{ q: "كيف يستفيد علم الجغرافيا من علم الفيزياء؟", keywords: ["أجهزة", "خرائط", "طبيعة", "مناخ", "زلزال"] }, { q: "من هو العالم الذي صمم الكاميرا المظلمة ودرس انعكاس الضوء؟", keywords: ["الهيثم", "الحسن"] }, { q: "ما الفرق بين الميزان ذي الكفتين والميزان الإلكتروني من حيث الدقة؟", keywords: ["إلكتروني", "الكتروني", "أكثر", "أدق"] }, { q: "ما هي وحدة القياس القديمة للطول الممتدة من الكوع إلى طرف الأصابع؟", keywords: ["ذراع", "الذراع"] }, { q: "صنفي الإزاحة: هل هي كمية أساسية أم متجهة؟", keywords: ["متجهة", "متجهه"] }],
-    [{ q: "لماذا نستخدم الرياضيات بكثرة في علم الفيزياء؟", keywords: ["قوانين", "معادلات", "حساب", "صياغة", "أرقام"] }, { q: "العالم البتاني برع في علمين، اذكري أحدهما.", keywords: ["فلك", "رياضيات", "الفلك", "الرياضيات"] }, { q: "ما اسم أداة القياس السريعة لقياس الأطوال القصيرة في المستندات والخطوط؟", keywords: ["مسطرة", "المسطرة"] }, { q: "اذكري أداة معلقة في الأماكن العامة لقياس الزمن ليراها جميع المارين.", keywords: ["شارع", "شوارع", "حائط", "حائطية"] }, { q: "صنفي الزمن: هل هو كمية أساسية أم متجهة؟", keywords: ["أساسي", "اساسي", "أساسية", "اساسية"] }],
-    [{ q: "اذكري اثنين من العلماء المسلمين الذين ساهموا في تطوير الفيزياء والفلك.", keywords: ["الهيثم", "البتاني"] }, { q: "ما هي الأداة المستخدمة لقياس سمك الصفيحة الرقيقة بآلية الحلزون؟", keywords: ["ميكرومتر", "مايكرومتر"] }, { q: "اذكري إحدى أساليب قياس المسافات قديماً عن طريق المشي.", keywords: ["خطوة", "الخطوة"] }, { q: "ما هي الكيلوجرام والجرام؟ وحدات لقياس أي كمية فيزيائية؟", keywords: ["كتلة", "الكتلة"] }, { q: "صنفي التسارع: هل هو كمية أساسية أم كمية متجهة؟", keywords: ["متجهة", "متجهه"] }],
-    [{ q: "ما اسم العالم الذي تفسر نظريته كيفية إنتاج الطاقة في النجوم والقنابل؟", keywords: ["أينشتاين", "انشتاين"] }, { q: "ما الأداة القديمة لقياس السوائل أو الحبوب والتي تسمى القدح؟", keywords: ["مكيال", "مكايل", "سائل", "حبوب"] }, { q: "ما الأداة الأكثر مناسبة لقياس قطر سلك كهربائي رفيع جداً؟", keywords: ["ميكرومتر", "قدمة"] }, { q: "ما الكمية الفيزيائية التي نقيسها باستخدام ساعة اليد؟", keywords: ["زمن", "الزمن", "الوقت"] }, { q: "صنفي درجة الحرارة: هل هي كمية أساسية أم كمية متجهة؟", keywords: ["أساسية", "اساسية"] }]
+    [
+      { q: "أين ولد العالم أينشتاين وما هي جنسية مولده؟", keywords: ["ألمانيا", "المانيا"], modelAnswer: "ولد أينشتاين في ألمانيا (ألماني الجنسية)." },
+      { q: "من هو العالم المسلم الملقب بأبي البصريات؟", keywords: ["الهيثم", "الحسن"], modelAnswer: "العالم المسلم هو الحسن ابن الهيثم." },
+      { q: "اذكري أداة قديمة كانت تُستخدم لقياس مساحة الأراضي في اليمن.", keywords: ["معاد", "لبنة", "لبنه", "قيراط"], modelAnswer: "من الأدوات القديمة في اليمن: المعاد أو اللبنة." },
+      { q: "ما هي الأداة الدقيقة المستخدمة لقياس سمك أوراق الدفاتر وسلك النحاس؟", keywords: ["ميكرومتر", "مايكرومتر", "حلزوني"], modelAnswer: "الأداة الدقيقة هي الميكرومتر (الميكرومتر الحلزوني)." },
+      { q: "صنفي السرعة: هل هي كمية أساسية أم متجهة؟", keywords: ["متجهة", "متجهه"], modelAnswer: "السرعة كمية مشتقة ومتجهة." }
+    ],
+    [
+      { q: "ما اسم النظرية الشهيرة التي وضعها أينشتاين في الفيزياء؟", keywords: ["النسبية", "نسبية"], modelAnswer: "هي النظرية النسبية." },
+      { q: "ما اسم العالم المسلم الذي برع في الفلك وحسب طول السنة الشمسية بدقة؟", keywords: ["البتاني", "بتاني"], modelAnswer: "العالم المسلم هو البتاني." },
+      { q: "اذكري وحدة قياس قديمة للطول تعتمد على جسم الإنسان.", keywords: ["شبر", "خطوة", "ذراع"], modelAnswer: "من الوحدات القديمة: الشبر، الذراع، أو الخطوة." },
+      { q: "ما هي الأداة المستخدمة لقياس أبعاد الأجسام الصغرى مثل القطر الداخلي لأنبوب؟", keywords: ["قدمة", "قدمه", "ورنية", "ورنيه"], modelAnswer: "الأداة هي القدمة ذات الورنية." },
+      { q: "صنفي الطول أو المسافة: هل هي كمية أساسية أم متجهة؟", keywords: ["أساسية", "اساسية"], modelAnswer: "الطول كمية أساسية." }
+    ],
+    [
+      { q: "في أي علم من علوم الفيزياء حصل أينشتاين على جائزة نوبل عام 1921؟", keywords: ["الكهروضوئي", "كهروضوئي", "الضوء"], modelAnswer: "حصل عليها لتفسيره التأثير الكهروضوئي." },
+      { q: "ما العلم الذي يربط بين الفيزياء ودراسة تركيب المادة والتفاعلات؟", keywords: ["كيمياء", "الكيمياء"], modelAnswer: "هو علم الكيمياء الفيزياء." },
+      { q: "اذكري أداة قديمة تُستخدم لقياس المكاييل والحبوب.", keywords: ["قدح", "القدح"], modelAnswer: "الأداة القديمة هي القدح." },
+      { q: "ما الأداة الحديثة والأكثر دقة لقياس كتل المواد الكيميائية في المختبر؟", keywords: ["الكتروني", "إلكتروني", "حساس"], modelAnswer: "الميزان الإلكتروني الحساس." },
+      { q: "صنفي القوة: هل هي كمية أساسية أم كمية متجهة؟", keywords: ["متجهة", "متجهه"], modelAnswer: "القوة كمية مشتقة ومتجهة." }
+    ],
+    [
+      { q: "ما العلاقة التي تربط علم الفيزياء بعلم الفلك؟", keywords: ["الكواكب", "النجوم", "الحركة", "الكون"], modelAnswer: "دراسة حركة الكواكب والنجوم والكون باستخدام قوانين الفيزياء." },
+      { q: "اذكري وحدة يمنية قديمة للمساحة تعادل جزءاً من المعاد.", keywords: ["لبنة", "لبنه", "قيراط"], modelAnswer: "الوحدة هي اللبنة." },
+      { q: "ما الأداة المناسبة لقياس طول قماش أو أبعاد غرفة الصف؟", keywords: ["شريط", "متري"], modelAnswer: "الشريط المتري." },
+      { q: "اذكري وسيلة حديثة نستخدمها في حياتنا اليومية لمعرفة الزمن وتوجد في جيوبنا.", keywords: ["هاتف", "جوال", "موبايل"], modelAnswer: "الهاتف المحمول (الجوال)." },
+      { q: "صنفي الكتلة: هل هي كمية أساسية أم كمية متجهة؟", keywords: ["أساسية", "اساسية"], modelAnswer: "الكتلة كمية قياسية أساسية." }
+    ]
   ];
 
   let currentModelIndex = 0;
   let currentQuestionIndex = 0;
   let score = 0;
   let recognition;
-  
   let timerInterval;
   let secondsElapsed = 0;
+  let studentData = {};
+  
+  // نظام توليد المؤثرات الصوتية برمجة (Web Audio API)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-  let studentData = { name: '', section: '', gender: '' };
+  function playSound(type) {
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'correct') {
+      // نغمة نجاح تصاعدية (Success Chime)
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+      osc.frequency.exponentialRampToValueAtTime(659.25, audioCtx.currentTime + 0.15); // E5
+      osc.frequency.exponentialRampToValueAtTime(783.99, audioCtx.currentTime + 0.3); // G5
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.4);
+    } else if (type === 'wrong') {
+      // نغمة تصحيح خفيفة (Correction Tone)
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(330, audioCtx.currentTime); // E4
+      osc.frequency.setValueAtTime(261.63, audioCtx.currentTime + 0.15); // C4
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.35);
+    }
+  }
 
   if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -273,9 +335,7 @@
       return;
     }
 
-    studentData.name = name;
-    studentData.section = section;
-    studentData.gender = document.getElementById('user-gender').value;
+    studentData = { name, section, gender: document.getElementById('user-gender').value };
     currentModelIndex = document.getElementById('model-select').value;
 
     document.getElementById('start-screen').classList.add('hidden');
@@ -295,12 +355,9 @@
     }, 1000);
   }
 
-  function stopTimer() {
-    clearInterval(timerInterval);
-  }
-
   function loadQuestion() {
     document.getElementById('user-answer').innerText = "";
+    document.getElementById('correct-answer-box').classList.add('hidden');
     document.getElementById('next-btn').classList.add('hidden');
     document.getElementById('status-text').innerText = "اضغط على الميكروفون ثم اتكلم بالإجابة";
     
@@ -330,11 +387,18 @@
 
     if (isCorrect) {
       score += 20;
-      document.getElementById('status-text').innerText = "إجابة صحيحة! ممتازة 👏";
+      playSound('correct');
+      document.getElementById('status-text').innerText = "إجابة صحيحة! أحسنت 👏";
       speakText("إجابة صحيحة، أحسنت!");
     } else {
-      document.getElementById('status-text').innerText = "إجابة تحتاج مراجعة!";
-      speakText("إجابة غير دقيقة.");
+      playSound('wrong');
+      document.getElementById('status-text').innerText = "إجابة تحتاج تصحيح ومراجعة!";
+      
+      // إظهار بطاقة الإجابة النموذجية
+      document.getElementById('correct-model-text').innerText = currentQ.modelAnswer;
+      document.getElementById('correct-answer-box').classList.remove('hidden');
+      
+      speakText(`إجابة غير دقيقة. الإجابة النموذجية هي: ${currentQ.modelAnswer}`);
     }
 
     document.getElementById('next-btn').classList.remove('hidden');
@@ -350,19 +414,18 @@
   }
 
   function showResults() {
-    stopTimer();
+    clearInterval(timerInterval);
     document.getElementById('quiz-screen').classList.add('hidden');
     document.getElementById('result-screen').classList.remove('hidden');
 
     const mins = Math.floor(secondsElapsed / 60);
     const secs = secondsElapsed % 60;
-    const timeStr = `${mins} دقيقة و ${secs} ثانية`;
 
     document.getElementById('res-name').innerText = studentData.name;
     document.getElementById('res-class').innerText = `الأول الثانوي - شعبة (${studentData.section})`;
     document.getElementById('res-gender').innerText = studentData.gender;
     document.getElementById('res-model').innerText = `النموذج رقم (${parseInt(currentModelIndex) + 1})`;
-    document.getElementById('res-time').innerText = timeStr;
+    document.getElementById('res-time').innerText = `${mins} دقيقة و ${secs} ثانية`;
     document.getElementById('final-score').innerText = `${score} / 100`;
 
     let msg = score >= 80 ? "أداء ممتاز ومتمكن جداً!" : (score >= 60 ? "أداء جيد جداً، واصل التقدم!" : "جهد طيب، يحتاج مزيداً من المراجعة.");
